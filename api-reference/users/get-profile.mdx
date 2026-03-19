@@ -1,0 +1,108 @@
+---
+title: 'Get profile'
+description: "Retrieve the authenticated user's profile, including their full list of favorited songs."
+---
+
+## GET `/api/v1/users/`
+
+Returns the full profile of the currently authenticated user. The `favorites` field is populated with complete Song objects rather than bare ObjectIds.
+
+## Request
+
+No request body. Authentication is required.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer JWT token obtained from `POST /api/v1/users/login`.
+</ParamField>
+
+## Response
+
+**200 OK** — Returns the authenticated user document with `favorites` populated.
+
+<ResponseField name="_id" type="string">
+  MongoDB ObjectId of the user.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  User's display name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  User's email address.
+</ResponseField>
+
+<ResponseField name="password" type="string">
+  Bcrypt hash of the user's password.
+</ResponseField>
+
+<ResponseField name="profileImgUrl" type="string">
+  URL of the user's profile image.
+</ResponseField>
+
+<ResponseField name="profileImgId" type="string">
+  Cloudinary public ID of the profile image.
+</ResponseField>
+
+<ResponseField name="favorites" type="object[]">
+  Array of fully populated Song objects (not just IDs).
+  <Expandable title="Song properties">
+    <ResponseField name="_id" type="string">
+      MongoDB ObjectId of the song.
+    </ResponseField>
+    <ResponseField name="title" type="string">
+      Title of the song.
+    </ResponseField>
+    <ResponseField name="artist" type="string">
+      Artist name.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  User's role: `"user"` or `"admin"`.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp of account creation.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of last update.
+</ResponseField>
+
+## Error cases
+
+| Status | Cause |
+|--------|-------|
+| `401` | No token provided in the `Authorization` header. |
+| `401` | Token is invalid, expired, or the user no longer exists. |
+| `403` | Token is valid but the user's role is not `user` or `admin`. |
+
+## Example
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/v1/users/ \
+  --header 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+```
+
+```json
+{
+  "_id": "64f1a2b3c4d5e6f7a8b9c0d1",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "password": "$2b$10$...",
+  "profileImgUrl": "https://res.cloudinary.com/example/image/upload/v1/photo.jpg",
+  "profileImgId": "photo",
+  "favorites": [
+    {
+      "_id": "64f1a2b3c4d5e6f7a8b9c0e2",
+      "title": "Bohemian Rhapsody",
+      "artist": "Queen"
+    }
+  ],
+  "role": "user",
+  "createdAt": "2024-09-01T12:00:00.000Z",
+  "updatedAt": "2024-09-01T12:00:00.000Z"
+}
+```

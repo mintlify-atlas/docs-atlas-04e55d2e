@@ -1,0 +1,109 @@
+---
+title: 'Add favorites'
+description: "Add songs to the authenticated user's favorites list. Duplicate entries are ignored."
+---
+
+## PUT `/api/v1/users/`
+
+Adds one or more songs to the authenticated user's `favorites` array. Uses MongoDB's `$addToSet` operator, so sending a song that is already in the list has no effect — no duplicates are created.
+
+<Note>
+  This route only modifies the `favorites` field. Attempts to change `role`, `email`, or `password` via this endpoint are silently ignored — those fields are stripped before the update is applied.
+</Note>
+
+## Request
+
+**Content-Type:** `application/json`
+
+<ParamField header="Authorization" type="string" required>
+  Bearer JWT token obtained from `POST /api/v1/users/login`.
+</ParamField>
+
+<ParamField body="favorites" type="string[]" required>
+  Array of Song ObjectIds to add to the user's favorites. Each entry must be a valid MongoDB ObjectId referencing an existing Song document.
+</ParamField>
+
+## Response
+
+**200 OK** — Returns the updated user document.
+
+<ResponseField name="_id" type="string">
+  MongoDB ObjectId of the user.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  User's display name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  User's email address.
+</ResponseField>
+
+<ResponseField name="password" type="string">
+  Bcrypt hash of the user's password.
+</ResponseField>
+
+<ResponseField name="profileImgUrl" type="string">
+  URL of the user's profile image.
+</ResponseField>
+
+<ResponseField name="profileImgId" type="string">
+  Cloudinary public ID of the profile image.
+</ResponseField>
+
+<ResponseField name="favorites" type="string[]">
+  Updated array of Song ObjectIds after the operation.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  User's role: `"user"` or `"admin"`.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp of account creation.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of last update.
+</ResponseField>
+
+## Error cases
+
+| Status | Cause |
+|--------|-------|
+| `401` | No token provided or token is invalid/expired. |
+| `403` | Token is valid but the user's role is not `user` or `admin`. |
+| `400` | General error adding to favorites (e.g., invalid ObjectId format). |
+
+## Example
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/api/v1/users/ \
+  --header 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "favorites": [
+      "64f1a2b3c4d5e6f7a8b9c0e2",
+      "64f1a2b3c4d5e6f7a8b9c0e3"
+    ]
+  }'
+```
+
+```json
+{
+  "_id": "64f1a2b3c4d5e6f7a8b9c0d1",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "password": "$2b$10$...",
+  "profileImgUrl": "https://res.cloudinary.com/example/image/upload/v1/photo.jpg",
+  "profileImgId": "photo",
+  "favorites": [
+    "64f1a2b3c4d5e6f7a8b9c0e2",
+    "64f1a2b3c4d5e6f7a8b9c0e3"
+  ],
+  "role": "user",
+  "createdAt": "2024-09-01T12:00:00.000Z",
+  "updatedAt": "2024-09-01T14:30:00.000Z"
+}
+```

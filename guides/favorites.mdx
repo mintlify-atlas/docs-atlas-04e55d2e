@@ -1,0 +1,173 @@
+---
+title: Favorites
+description: Learn how to manage a user's favorite songs in the Backend API Songs, including adding songs, preventing duplicates with $addToSet, and retrieving populated favorites.
+---
+
+Each user has a `favorites` array that stores references to `Song` documents. The API provides an endpoint to add songs to that list, and the profile endpoint returns them as fully populated objects.
+
+---
+
+## Data Model
+
+The `favorites` field on the User schema is an array of `ObjectId` references to the `Song` collection:
+
+```javascript
+// src/api/models/user.model.js
+const userSchema = new mongoose.Schema({
+    name:     { type: String, trim: true, require: true },
+    email:    { type: String, trim: true, require: true, unique: true },
+    password: { type: String, trim: true, require: true, minlength: [8, "La contraseña tiene que tener al menos 8 caracteres"] },
+    profileImgUrl: { type: String, trim: true, default: "https://res.cloudinary.com/dj5ud5w1i/image/upload/v1763762215/Profile_Default_zzzzbe.jpg" },
+    profileImgId:  { type: String, trim: true, require: false },
+    favorites: [{ type: mongoose.Types.ObjectId, ref: "Song" }], // Array of Song references
+    role: { type: String, enum: ["admin", "user"], default: "user" }
+}, { timestamps: true });
+```
+
+<Note>
+  Each entry in `favorites` is a MongoDB `ObjectId` that references a document in the `Song` collection. The `ref: "Song"` enables Mongoose's `.populate()` to resolve them into full song objects.
+</Note>
+
+---
+
+## Adding Songs to Favorites
+
+**Route:** `PUT /api/v1/users/`  
+**Auth required:** Yes — `isAuth(["user", "admin"])`
+
+Send a JSON body with a `favorites` array containing one or more Song `_id` values:
+
+```bash
+curl -X PUT https://your-api.com/api/v1/users/ \
+  -H "Authorization: Bearer <your-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"favorites": ["665f1a2b3c4d5e6f7a8b9c01", "665f1a2b3c4d5e6f7a8b9c02"]}'
+```
+
+### Request body
+
+```json
+{
+  "favorites": [
+    "665f1a2b3c4d5e6f7a8b9c01",
+    "665f1a2b3c4d5e6f7a8b9c02"
+  ]
+}
+```
+
+### Response (`200 OK`)
+
+The updated user document is returned. The `favorites` array contains the raw `ObjectId` strings at this stage:
+
+```json
+{
+  "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "role": "user",
+  "favorites": [
+    "665f1a2b3c4d5e6f7a8b9c01",
+    "665f1a2b3c4d5e6f7a8b9c02"
+  ],
+  "createdAt": "2026-03-19T10:00:00.000Z",
+  "updatedAt": "2026-03-19T10:05:00.000Z"
+}
+```
+
+---
+
+## How Duplicates Are Prevented — `$addToSet`
+
+The controller uses MongoDB's `$addToSet` with `$each` to add songs. `$addToSet` only inserts an element if it does not already exist in the array, making the favorites list a **set** (no duplicates):
+
+```javascript
+// src/api/controllers/user.controller.js
+const addFavorites = async (req, res, next) => {
+  try {
+    const requestId = req.user.id;
+
+    // Prevent updating sensitive fields via this endpoint
+    if (req.body.role)     delete req.body.role;
+    if (req.body.email)    delete req.body.email;
+    if (req.body.password) delete req.body.password;
+    if (req.file)          delete req.file;
+
+    const favs = req.body.favorites;
+
+    const update = await User.findByIdAndUpdate(
+      requestId,
+      { $addToSet: { favorites: { $each: favs } } }, // Add each ID only if not already present
+      { new: true, runValidators: true }
+    );
+
+    res.status(200).json(update);
+  } catch (error) {
+    res.status(400).json("Error Añadiendo a Favoritos");
+  }
+};
+```
+
+<Note>
+  `$addToSet` with `$each` processes an array of values in a single database operation. Sending an ID that is already in `favorites` is safe — it will simply be ignored, and the existing list is returned unchanged for that entry.
+</Note>
+
+<Tip>
+  The `addFavorites` controller deliberately blocks updates to `role`, `email`, and `password` by deleting those keys from `req.body` before the update. This ensures the PUT endpoint cannot be abused to escalate privileges or change credentials.
+</Tip>
+
+---
+
+## Retrieving Favorites (Populated)
+
+**Route:** `GET /api/v1/users/`  
+**Auth required:** Yes — `isAuth(["admin", "user"])`
+
+The profile endpoint returns the authenticated user's data with `favorites` fully **populated** — each `ObjectId` is replaced by the matching `Song` document:
+
+```javascript
+// src/api/controllers/user.controller.js
+const getUser = async (req, res, next) => {
+  try {
+    const requestId = req.user.id;
+    const user = await User.findById(requestId).populate("favorites");
+    return res.status(200).json(user);
+  } catch (error) {
+    res.status(400).json("Erro Obteniendo tus Datos");
+  }
+};
+```
+
+```bash
+curl -X GET https://your-api.com/api/v1/users/ \
+  -H "Authorization: Bearer <your-token>"  
+```
+
+Example response with populated favorites:
+
+```json
+{
+  "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "role": "user",
+  "profileImgUrl": "https://res.cloudinary.com/your-cloud/image/upload/v1234567890/Profile/sample.jpg",
+  "favorites": [
+    {
+      "_id": "665f1a2b3c4d5e6f7a8b9c01",
+      "title": "Bohemian Rhapsody",
+      "artist": "Queen"
+    },
+    {
+      "_id": "665f1a2b3c4d5e6f7a8b9c02",
+      "title": "Hotel California",
+      "artist": "Eagles"
+    }
+  ],
+  "createdAt": "2026-03-19T10:00:00.000Z",
+  "updatedAt": "2026-03-19T10:05:00.000Z"
+}
+```
+
+<Tip>
+  The admin equivalent (`GET /api/v1/users/userAdmin`) also uses `.populate("favorites")` when listing all users, so every user object in that response includes fully resolved song data.
+</Tip>

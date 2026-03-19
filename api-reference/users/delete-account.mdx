@@ -1,0 +1,48 @@
+---
+title: 'Delete account'
+description: "Permanently delete the authenticated user's own account and remove their Cloudinary profile image."
+---
+
+## DELETE `/api/v1/users/delete`
+
+Permanently deletes the authenticated user's account. If the user has a profile image stored in Cloudinary, it is also deleted. The operation is irreversible.
+
+<Warning>
+  Admin accounts cannot be deleted through this route. Attempting to delete an admin account returns a 400 error. Admin user deletion must be performed via `DELETE /api/v1/users/deleteAdmin/:id` by another admin.
+</Warning>
+
+## Request
+
+No request body. Authentication is required.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer JWT token of the account to delete.
+</ParamField>
+
+## Response
+
+**200 OK** — Returns a confirmation string.
+
+```json
+"User Deleted ✅"
+```
+
+## Error cases
+
+| Status | Cause |
+|--------|-------|
+| `400` | The authenticated user has the `admin` role — admin accounts cannot be self-deleted. |
+| `401` | No token provided or token is invalid/expired. |
+| `403` | Token is valid but the user's role is not `user` or `admin`. |
+
+## Example
+
+```bash
+curl --request DELETE \
+  --url http://localhost:3000/api/v1/users/delete \
+  --header 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+```
+
+```json
+"User Deleted ✅"
+```

@@ -1,0 +1,94 @@
+---
+title: 'Get all songs'
+description: 'Retrieve the full list of songs in the database. No authentication required.'
+---
+
+<Tip>
+This is a public endpoint. No authentication token is needed.
+</Tip>
+
+## Endpoint
+
+```
+GET /api/v1/songs/
+```
+
+## Authentication
+
+None required.
+
+## Request body
+
+No request body. No query parameters.
+
+## Response
+
+Returns `200 OK` with an array of Song objects.
+
+<ResponseField name="[]" type="object[]">
+  Array of song objects.
+  <Expandable title="Song properties">
+    <ResponseField name="_id" type="string">
+      MongoDB ObjectId of the song.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Title of the song.
+    </ResponseField>
+    <ResponseField name="artist" type="string">
+      Artist or band name.
+    </ResponseField>
+    <ResponseField name="genre" type="string">
+      Genre of the song. One of the 27 valid enum values.
+    </ResponseField>
+    <ResponseField name="releaseDate" type="number">
+      Release year of the song (e.g. `1975`).
+    </ResponseField>
+    <ResponseField name="duration" type="number">
+      Duration of the song (e.g. in seconds).
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 timestamp when the record was created.
+    </ResponseField>
+    <ResponseField name="updatedAt" type="string">
+      ISO 8601 timestamp when the record was last updated.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `500`  | Database error while fetching songs. |
+
+## Example
+
+```bash
+curl --request GET \
+  --url https://your-api.com/api/v1/songs/
+```
+
+```json
+[
+  {
+    "_id": "64b2a3d4e5f6a7b8c9d0e1f2",
+    "name": "Bohemian Rhapsody",
+    "artist": "Queen",
+    "genre": "Rock",
+    "releaseDate": 1975,
+    "duration": 354,
+    "createdAt": "2024-01-10T12:00:00.000Z",
+    "updatedAt": "2024-01-10T12:00:00.000Z"
+  },
+  {
+    "_id": "64c3b4e5f6a7b8c9d0e1f2a3",
+    "name": "Blinding Lights",
+    "artist": "The Weeknd",
+    "genre": "Pop",
+    "releaseDate": 2019,
+    "duration": 200,
+    "createdAt": "2024-02-05T09:30:00.000Z",
+    "updatedAt": "2024-02-05T09:30:00.000Z"
+  }
+]
+```

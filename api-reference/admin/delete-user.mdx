@@ -1,0 +1,57 @@
+---
+title: 'Delete user'
+description: 'Permanently delete a user account by ID and remove their Cloudinary profile image. Admin role required.'
+---
+
+<Warning>
+This action is irreversible. Deleting a user also removes their profile image from Cloudinary. An admin cannot delete their own account via this route.
+</Warning>
+
+## Endpoint
+
+```
+DELETE /api/v1/users/deleteAdmin/:id
+```
+
+## Authentication
+
+This endpoint requires a valid JWT bearer token with the `admin` role.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token with admin role. Format: `Bearer <token>`
+</ParamField>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the user to delete.
+</ParamField>
+
+## Request body
+
+No request body.
+
+## Response
+
+Returns `200 OK` with the string `"User Deleted"` on success.
+
+```json
+"User Deleted"
+```
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `400`  | Admin attempted to delete their own account. |
+| `400`  | No user found with the given `id`. |
+| `401`  | No token provided. |
+| `403`  | Token is valid but the role is not `admin`. |
+
+## Example
+
+```bash
+curl --request DELETE \
+  --url https://your-api.com/api/v1/users/deleteAdmin/64a1f2c3e4b0a1b2c3d4e5f6 \
+  --header 'Authorization: Bearer <your_admin_token>'
+```

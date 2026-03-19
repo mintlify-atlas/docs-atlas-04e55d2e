@@ -1,0 +1,213 @@
+---
+title: Authentication
+description: Learn how JWT-based authentication works in the Backend API Songs, from registration and login to protecting routes with the isAuth middleware.
+---
+
+The API uses **JSON Web Tokens (JWT)** for stateless authentication. Every protected endpoint requires a valid token issued at login. This page walks through the full auth flow end-to-end.
+
+## Overview
+
+<Steps>
+  <Step title="Register a new account">
+    Create a user with `POST /api/v1/users/register`. The server hashes the password and stores the user. A role is **never** accepted at registration — it always defaults to `user`.
+  </Step>
+  <Step title="Log in to receive a token">
+    Authenticate with `POST /api/v1/users/login`. If credentials are valid, the server returns a signed JWT string.
+  </Step>
+  <Step title="Send the token with every protected request">
+    Include the token in the `Authorization` header as `Bearer <token>`. The `isAuth` middleware validates it and attaches the user to `req.user`.
+  </Step>
+</Steps>
+
+---
+
+## Registration — `POST /api/v1/users/register`
+
+Registration accepts `multipart/form-data` (to support optional profile image upload). The `role` field is stripped server-side even if supplied — it will always be `user` after registration.
+
+```bash
+curl -X POST https://your-api.com/api/v1/users/register \
+  -F "name=Jane Doe" \
+  -F "email=jane@example.com" \
+  -F "password=securepass123"
+```
+
+Successful response (`201 Created`):
+
+```json
+{
+  "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "role": "user",
+  "profileImgUrl": "https://res.cloudinary.com/dj5ud5w1i/image/upload/v1763762215/Profile_Default_zzzzbe.jpg",
+  "favorites": [],
+  "createdAt": "2026-03-19T10:00:00.000Z",
+  "updatedAt": "2026-03-19T10:00:00.000Z"
+}
+```
+
+<Note>
+  Passwords are hashed with **bcrypt (10 salt rounds)** before being stored. The raw password is never saved to the database. This is handled by a Mongoose `pre("save")` hook on the User model.
+</Note>
+
+---
+
+## Login — `POST /api/v1/users/login`
+
+The login endpoint looks up the user by email, compares the supplied password against the stored bcrypt hash, and — if valid — generates and returns a JWT.
+
+```bash
+curl -X POST https://your-api.com/api/v1/users/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "jane@example.com", "password": "securepass123"}'
+```
+
+Successful response (`200 OK`) — the body is the raw JWT string:
+
+```
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY2NWYxYTJiM2M0ZDVlNmY3YThiOWMwZCIsImVtYWlsIjoiamFuZUBleGFtcGxlLmNvbSIsImlhdCI6MTc0MjM4MDgwMCwiZXhwIjoxNzQyNDY3MjAwfQ.abc123"
+```
+
+### Token generation (`utils/token.js`)
+
+The token is signed with the `JWT_SECRET` environment variable and expires after **1 day**:
+
+```javascript
+const jwt = require("jsonwebtoken");
+
+const generateToken = (id, email) => {
+    return jwt.sign(
+        { id, email },
+        process.env.JWT_SECRET,
+        { expiresIn: "1D" }
+    );
+};
+
+const verifyToken = (token) => {
+    return jwt.verify(token, process.env.JWT_SECRET);
+};
+
+module.exports = { generateToken, verifyToken };
+```
+
+The JWT payload contains the user's `id` (MongoDB `_id`) and `email`. The `id` is used later by `isAuth` to look up the full user document.
+
+<Warning>
+  If the email or password is incorrect the API returns a generic `400` message — **"Usuario o contraseña incorrecta"** — deliberately without specifying which field failed, to avoid leaking account existence information.
+</Warning>
+
+---
+
+## Using the Token in Requests
+
+Pass the JWT in the `Authorization` header using the **Bearer** scheme on every protected request:
+
+```bash
+curl -X GET https://your-api.com/api/v1/users/ \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+<Note>
+  The middleware strips the `Bearer ` prefix with a simple `.replace("Bearer ", "")` call before verifying the token. Include the space after `Bearer` exactly as shown.
+</Note>
+
+---
+
+## The `isAuth` Middleware
+
+Every protected route uses `isAuth`, defined in `src/middlewares/auth.middleware.js`. It is a **higher-order function** — it accepts an array of allowed roles and returns an Express middleware:
+
+```javascript
+const User = require("../api/models/user.model");
+const { verifyToken } = require("../utils/token");
+
+const isAuth = (allowedRoles = []) => {
+    return async (req, res, next) => {
+        try {
+            // 1. Extract token from Authorization header
+            const token = req.headers.authorization?.replace("Bearer ", "");
+
+            if (!token) {
+                return res.status(401).json("No autorizado: token no proporcionado");
+            }
+
+            // 2. Verify the token using the secret key
+            const decoded = verifyToken(token);
+
+            // 3. Look up the user in the database
+            const user = await User.findById(decoded.id);
+
+            if (!user) {
+                return res.status(401).json("Token inválido o usuario no encontrado");
+            }
+
+            // 4. Attach the full user document to the request
+            req.user = user;
+
+            // 5. Check role permissions if roles were specified
+            if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+                return res.status(403).json("Acceso denegado: permisos insuficientes");
+            }
+
+            // 6. All checks passed — proceed to the next handler
+            next();
+
+        } catch (error) {
+            return res.status(401).json("Token inválido o sesión expirada");
+        }
+    };
+};
+```
+
+### What `isAuth` does, step by step
+
+| Step | Action |
+|------|--------|
+| 1 | Reads `Authorization` header and strips `Bearer ` prefix |
+| 2 | Calls `jwt.verify()` — throws if expired or tampered |
+| 3 | Fetches the full user document from MongoDB by the `id` in the token payload |
+| 4 | Assigns the user document to `req.user` for downstream handlers |
+| 5 | Checks if the user's `role` is in the `allowedRoles` array (skipped if empty) |
+| 6 | Calls `next()` to continue to the route handler |
+
+---
+
+## Token Expiry and Error Responses
+
+Tokens expire after **1 day** (`expiresIn: "1D"`). Once expired, `jwt.verify()` throws a `TokenExpiredError`, which is caught and returned as:
+
+```json
+"Token inválido o sesión expirada"
+```
+
+The full set of authentication error responses:
+
+| Scenario | HTTP Status | Response body |
+|----------|-------------|---------------|
+| No `Authorization` header | `401` | `"No autorizado: token no proporcionado"` |
+| Token expired or tampered | `401` | `"Token inválido o sesión expirada"` |
+| User not found in DB | `401` | `"Token inválido o usuario no encontrado"` |
+| User role not in allowed list | `403` | `"Acceso denegado: permisos insuficientes"` |
+
+<Warning>
+  A `403 Forbidden` means the token itself is valid but the user does not have the required role. A `401 Unauthorized` means the token is missing, invalid, or expired.
+</Warning>
+
+---
+
+## Full Login + Authenticated Request Example
+
+```bash
+# Step 1: Log in and capture the token
+TOKEN=$(curl -s -X POST https://your-api.com/api/v1/users/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "jane@example.com", "password": "securepass123"}')
+
+# The token is returned as a quoted JSON string — strip the quotes
+TOKEN=$(echo $TOKEN | tr -d '"')
+
+# Step 2: Use the token to access a protected endpoint
+curl -X GET https://your-api.com/api/v1/users/ \
+  -H "Authorization: Bearer $TOKEN"
+```

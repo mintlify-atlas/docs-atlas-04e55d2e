@@ -1,0 +1,127 @@
+---
+title: 'Create song'
+description: 'Add a new song to the database. No authentication required.'
+---
+
+<Warning>
+The `genre` field must exactly match one of the 27 valid enum values listed below. Any other value will result in a validation error.
+</Warning>
+
+## Endpoint
+
+```
+POST /api/v1/songs/
+```
+
+## Authentication
+
+None required.
+
+## Request body
+
+**Content-Type:** `application/json`
+
+<ParamField body="name" type="string" required>
+  Title of the song.
+</ParamField>
+
+<ParamField body="artist" type="string" required>
+  Name of the artist or band.
+</ParamField>
+
+<ParamField body="genre" type="string" required>
+  Genre of the song. Must be an exact match from the valid values listed below.
+</ParamField>
+
+<ParamField body="releaseDate" type="number">
+  Release year of the song (e.g. `1975`). Optional.
+</ParamField>
+
+<ParamField body="duration" type="number">
+  Duration of the song (e.g. in seconds). Optional.
+</ParamField>
+
+### Valid genre values
+
+| Genre | Genre | Genre |
+|-------|-------|-------|
+| `Pop` | `Rock` | `Hip-Hop` |
+| `Rap` | `R&B` | `Soul` |
+| `Reggaeton` | `Trap` | `Electrónica` |
+| `House` | `Techno` | `Jazz` |
+| `Blues` | `Country` | `Funk` |
+| `Disco` | `Clásica` | `Metal` |
+| `Punk` | `Indie` | `K-Pop` |
+| `Latin` | `Folk` | `Reggae` |
+| `Ska` | `Gospel` | `Ambient` |
+| `Lo-Fi` | | |
+
+## Response
+
+Returns `201 Created` with the newly created Song object.
+
+<ResponseField name="_id" type="string">
+  MongoDB ObjectId assigned to the new song.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Title of the song.
+</ResponseField>
+
+<ResponseField name="artist" type="string">
+  Artist or band name.
+</ResponseField>
+
+<ResponseField name="genre" type="string">
+  Genre of the song.
+</ResponseField>
+
+<ResponseField name="releaseDate" type="number">
+  Release year of the song.
+</ResponseField>
+
+<ResponseField name="duration" type="number">
+  Duration of the song.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the record was created.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp when the record was last updated.
+</ResponseField>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `500`  | Error creating the song (e.g. validation failure or database error). |
+
+## Example
+
+```bash
+curl --request POST \
+  --url https://your-api.com/api/v1/songs/ \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Bohemian Rhapsody",
+    "artist": "Queen",
+    "genre": "Rock",
+    "releaseDate": 1975,
+    "duration": 354
+  }'
+```
+
+```json
+{
+  "_id": "64b2a3d4e5f6a7b8c9d0e1f2",
+  "name": "Bohemian Rhapsody",
+  "artist": "Queen",
+  "genre": "Rock",
+  "releaseDate": 1975,
+  "duration": 354,
+  "createdAt": "2024-01-10T12:00:00.000Z",
+  "updatedAt": "2024-01-10T12:00:00.000Z"
+}
+```

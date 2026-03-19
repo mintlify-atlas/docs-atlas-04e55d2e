@@ -1,0 +1,113 @@
+---
+title: 'Register'
+description: 'Create a new user account. Accepts an optional profile image upload via multipart/form-data.'
+---
+
+## POST `/api/v1/users/register`
+
+Creates a new user account. Passwords are hashed with bcrypt before storage. If a profile image is provided, it is uploaded to Cloudinary and the resulting URL and public ID are stored on the user record.
+
+<Note>
+  The `role` field is always stripped from the request body before the user is created. Accounts are created with the default role `user`. Admin accounts must be promoted directly in the database.
+</Note>
+
+<Warning>
+  Passwords must be at least 8 characters long. Shorter passwords will fail model validation and return a 400 error.
+</Warning>
+
+## Request
+
+**Content-Type:** `multipart/form-data`
+
+<ParamField body="name" type="string" required>
+  Display name of the user.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Email address for the account. Must be unique — registration fails with 400 if the email is already in use.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Account password. Minimum 8 characters. Stored as a bcrypt hash.
+</ParamField>
+
+<ParamField body="profileImgUrl" type="file">
+  Optional profile picture. Must be an image file. The file is uploaded to Cloudinary; the resulting URL is stored in `profileImgUrl` and the Cloudinary public ID in `profileImgId`.
+</ParamField>
+
+## Response
+
+**201 Created** — Returns the newly created user document.
+
+<ResponseField name="_id" type="string">
+  MongoDB ObjectId of the user.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  User's display name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  User's email address.
+</ResponseField>
+
+<ResponseField name="password" type="string">
+  Bcrypt hash of the user's password.
+</ResponseField>
+
+<ResponseField name="profileImgUrl" type="string">
+  URL of the profile image. Defaults to a placeholder Cloudinary image if no file was uploaded.
+</ResponseField>
+
+<ResponseField name="profileImgId" type="string">
+  Cloudinary public ID of the uploaded image. Empty string if no image was uploaded.
+</ResponseField>
+
+<ResponseField name="favorites" type="string[]">
+  Array of Song ObjectIds. Empty on creation.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  User role. Always `"user"` for newly registered accounts.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp of account creation.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of last update.
+</ResponseField>
+
+## Error cases
+
+| Status | Cause |
+|--------|-------|
+| `400` | Email already registered. |
+| `400` | Password shorter than 8 characters (model validation). |
+
+## Example
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/v1/users/register \
+  --form name="Jane Doe" \
+  --form email="jane@example.com" \
+  --form password="securepass123" \
+  --form profileImgUrl=@/path/to/photo.jpg
+```
+
+```json
+{
+  "_id": "64f1a2b3c4d5e6f7a8b9c0d1",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "password": "$2b$10$...",
+  "profileImgUrl": "https://res.cloudinary.com/example/image/upload/v1/photo.jpg",
+  "profileImgId": "photo",
+  "favorites": [],
+  "role": "user",
+  "createdAt": "2024-09-01T12:00:00.000Z",
+  "updatedAt": "2024-09-01T12:00:00.000Z"
+}
+```

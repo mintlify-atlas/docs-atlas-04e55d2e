@@ -1,0 +1,77 @@
+---
+title: "Introduction"
+description: "A RESTful API built with Node.js, Express, and MongoDB for managing songs and users."
+---
+
+# Backend API Songs
+
+Backend API Songs is a production-ready REST API that provides a complete system for managing a music catalog alongside user accounts. It is built with **Node.js**, **Express**, and **MongoDB/Mongoose**, and includes JWT-based authentication, role-based access control, Cloudinary image uploads, and a smart favorites system.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the API running locally in under 5 minutes
+  </Card>
+  <Card title="Authentication" icon="lock" href="/guides/authentication">
+    Learn how JWT auth and roles work
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Browse all endpoints with request and response details
+  </Card>
+  <Card title="Data Models" icon="database" href="/models/user">
+    Explore the User and Song schemas
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="JWT Authentication" icon="shield-check">
+    Secure login flow that issues signed JSON Web Tokens used to protect every sensitive route.
+  </Card>
+  <Card title="Role-based access" icon="user-shield">
+    Two roles — `user` and `admin` — gate who can read, modify, or delete resources.
+  </Card>
+  <Card title="Song CRUD" icon="music">
+    Full create, read, update, and delete operations for a music catalog with genre validation.
+  </Card>
+  <Card title="User CRUD" icon="users">
+    Register, log in, view your profile, and manage your account via a clean REST interface.
+  </Card>
+  <Card title="Cloudinary uploads" icon="image">
+    Profile pictures are stored and managed in Cloudinary via Multer — including automatic cleanup on delete.
+  </Card>
+  <Card title="Favorites system" icon="heart">
+    Add songs to a personal favorites list; duplicates are automatically prevented with MongoDB's `$addToSet`.
+  </Card>
+  <Card title="Password security" icon="key">
+    All passwords are hashed with `bcrypt` before storage and never returned in API responses.
+  </Card>
+  <Card title="Seed script" icon="seedling">
+    Bootstrap the database with an initial song catalog using the built-in seed utility.
+  </Card>
+</CardGroup>
+
+## Tech stack
+
+| Technology | Purpose |
+|---|---|
+| Node.js + Express 5 | HTTP server and routing |
+| MongoDB + Mongoose | Database and ODM |
+| JSON Web Tokens | Authentication |
+| bcrypt | Password hashing |
+| Cloudinary + Multer | Profile image storage |
+| dotenv | Environment configuration |
+| nodemon | Development hot-reload |
+
+## Base URL
+
+All endpoints are served under the versioned prefix:
+
+```
+/api/v1
+```
+
+Resources are grouped into two namespaces:
+
+- `/api/v1/users` — user registration, authentication, and profile management
+- `/api/v1/songs` — song catalog management

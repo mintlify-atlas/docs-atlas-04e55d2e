@@ -1,0 +1,204 @@
+---
+title: Image Uploads
+description: Learn how profile image uploads work in the Backend API Songs, using Multer and Cloudinary Storage for multipart form handling and cloud image management.
+---
+
+Profile images are uploaded directly to **Cloudinary** via a Multer middleware layer. The API stores only the image URL and Cloudinary public ID on the user document — the binary data never touches the application server.
+
+---
+
+## How It Works
+
+<Steps>
+  <Step title="Client sends a multipart/form-data request">
+    The registration endpoint (`POST /api/v1/users/register`) accepts a `multipart/form-data` body. The image must use the field name `profileImgUrl`.
+  </Step>
+  <Step title="Multer streams the file to Cloudinary">
+    The `upload` middleware (configured with `CloudinaryStorage`) intercepts the request, streams the file to the `Profile` folder in your Cloudinary account, and attaches metadata to `req.file`.
+  </Step>
+  <Step title="Controller saves the Cloudinary URL and public ID">
+    The `registerUser` controller reads `req.file.path` (the hosted URL) and `req.file.filename` (the Cloudinary public ID) and stores them on the user document.
+  </Step>
+  <Step title="Image is deleted from Cloudinary when the user is deleted">
+    When a user account is deleted, `deleteImgCloudinary` is called with the stored `profileImgId` to clean up the asset from Cloudinary.
+  </Step>
+</Steps>
+
+---
+
+## Multer + Cloudinary Configuration
+
+The upload middleware is defined in `src/middlewares/file.middleware.js`:
+
+```javascript
+const multer = require("multer");
+const cloudinary = require("cloudinary").v2;
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+
+const storage = new CloudinaryStorage({
+    cloudinary, // Cloudinary v2 instance (configured via env vars)
+    params: {
+        folder: "Profile",                              // Destination folder in Cloudinary
+        allowedFormats: ["jpg", "png", "jpeg", "gif", "webp"], // Accepted MIME types
+    },
+});
+
+const upload = multer({ storage });
+
+module.exports = { upload };
+```
+
+### Accepted file types
+
+| Format | MIME type |
+|--------|-----------|
+| `jpg` / `jpeg` | `image/jpeg` |
+| `png` | `image/png` |
+| `gif` | `image/gif` |
+| `webp` | `image/webp` |
+
+<Note>
+  Files with any other format are rejected by Cloudinary Storage before reaching the controller. There is no explicit file size limit set in the Multer configuration — Multer's default of **no limit** applies, so consider adding one for production use.
+</Note>
+
+---
+
+## Uploading a Profile Image at Registration
+
+Image upload is optional during registration. Use `multipart/form-data` encoding and set the file field name to `profileImgUrl`.
+
+```bash
+curl -X POST https://your-api.com/api/v1/users/register \
+  -F "name=Jane Doe" \
+  -F "email=jane@example.com" \
+  -F "password=securepass123" \
+  -F "profileImgUrl=@/path/to/photo.jpg"
+```
+
+The route applies the `upload.single("profileImgUrl")` middleware before the controller:
+
+```javascript
+userRouter.post("/register", upload.single("profileImgUrl"), registerUser);
+```
+
+### How the controller stores image metadata
+
+```javascript
+const registerUser = async (req, res) => {
+  try {
+    if (req.body.role) delete req.body.role;
+
+    const userExist = await User.findOne({ email: req.body.email });
+    if (userExist)
+      return res.status(400).json({ Error: "El Usuario/Email ya existe" });
+
+    const user = new User(req.body);
+
+    // If an image was uploaded, save the Cloudinary URL and public ID
+    if (req.file) {
+      user.profileImgUrl = req.file.path;     // Full hosted URL
+      user.profileImgId = req.file.filename;  // Cloudinary public ID (used for deletion)
+    }
+
+    const userDB = await user.save();
+    res.status(201).json(userDB);
+  } catch (error) {
+    res.status(400).json({ error: `Error Registrando el Usuario --> ${error}` });
+  }
+};
+```
+
+`req.file.path` contains the full `https://res.cloudinary.com/...` URL that is served to clients. `req.file.filename` contains the Cloudinary public ID used later for deletion.
+
+### Response when an image is included
+
+```json
+{
+  "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "role": "user",
+  "profileImgUrl": "https://res.cloudinary.com/your-cloud/image/upload/v1234567890/Profile/sample.jpg",
+  "profileImgId": "Profile/sample",
+  "favorites": [],
+  "createdAt": "2026-03-19T10:00:00.000Z",
+  "updatedAt": "2026-03-19T10:00:00.000Z"
+}
+```
+
+### Default profile image
+
+If no image is uploaded, `profileImgUrl` defaults to a hosted placeholder:
+
+```
+https://res.cloudinary.com/dj5ud5w1i/image/upload/v1763762215/Profile_Default_zzzzbe.jpg
+```
+
+---
+
+## Automatic Image Deletion on User Delete
+
+When a user is deleted, the profile image is removed from Cloudinary using `deleteImgCloudinary` from `src/utils/cloudinary.util.js`:
+
+```javascript
+const cloudinary = require("cloudinary").v2;
+
+const deleteImgCloudinary = async (posterId) => {
+    if (!posterId) return; // No image associated — nothing to delete
+    try {
+        await cloudinary.uploader.destroy(posterId);
+    } catch (error) {
+        console.warn("[Cloudinary] No se pudo eliminar:", posterId, error.message);
+    }
+};
+
+module.exports = { deleteImgCloudinary };
+```
+
+This utility is called in both the self-delete and admin-delete controllers:
+
+```javascript
+// User deletes their own account (deleteUser)
+const isDeleted = await User.findByIdAndDelete(requestId);
+if (isDeleted.profileImgId) {
+    await deleteImgCloudinary(isDeleted.profileImgId);
+}
+
+// Admin deletes another user (deleteUserAdmin)
+const isDeleted = await User.findByIdAndDelete(id);
+if (isDeleted) {
+    await deleteImgCloudinary(isDeleted.profileImgId);
+}
+```
+
+<Tip>
+  `deleteImgCloudinary` silently swallows errors (logging a warning instead of throwing). This prevents a Cloudinary failure from blocking the user deletion response, but it means orphaned assets are possible if the Cloudinary call fails. Monitor your Cloudinary logs in production.
+</Tip>
+
+---
+
+## Required Environment Variables
+
+The Cloudinary connection is initialized in `src/config/cloudinary.js` using three environment variables:
+
+```javascript
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key:    process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+```
+
+Add these to your `.env` file:
+
+```bash
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+```
+
+You can find these values in the **Cloudinary Console → Dashboard**.
+
+<Note>
+  If the Cloudinary connection fails on startup, the server logs `"Error al conectar con Claudinary ⚠️"` but continues running. Upload requests will fail at the middleware level if credentials are missing or invalid.
+</Note>

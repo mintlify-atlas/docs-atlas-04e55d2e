@@ -1,0 +1,50 @@
+---
+title: 'Delete song'
+description: 'Permanently delete a song by ID. No authentication required.'
+---
+
+<Warning>
+This action is irreversible. The song will be permanently removed from the database.
+</Warning>
+
+## Endpoint
+
+```
+DELETE /api/v1/songs/:id
+```
+
+## Authentication
+
+None required.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the song to delete.
+</ParamField>
+
+## Request body
+
+No request body.
+
+## Response
+
+Returns `200 OK` with the string `"Cancion Borrada"` on success.
+
+```json
+"Cancion Borrada"
+```
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `404`  | No song found with the given `id`. |
+| `500`  | Database error while deleting. |
+
+## Example
+
+```bash
+curl --request DELETE \
+  --url https://your-api.com/api/v1/songs/64b2a3d4e5f6a7b8c9d0e1f2
+```

@@ -1,80 +1,190 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: 'Quickstart'
+description: 'Get the Backend API Songs server running locally in minutes.'
 ---
 
-## Get started in three steps
+## Prerequisites
 
-Get your documentation site running locally and make your first customization.
+Before you begin, make sure you have the following:
 
-### Step 1: Set up your local environment
+- **Node.js v18+** — [nodejs.org](https://nodejs.org)
+- **MongoDB Atlas account** — the API uses a cloud-hosted MongoDB database via `DB_URL`
+- **Cloudinary account** — required for profile image uploads; collect your cloud name, API key, and API secret from the Cloudinary dashboard
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Steps>
+  <Step title="Clone the repository">
+    Clone the project and move into the directory.
 
-### Step 2: Deploy your changes
+    ```bash
+    git clone <repository-url>
+    cd proyecto1-backend
+    ```
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Install dependencies">
+    Install all required packages with npm.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    npm install
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    This installs the following production dependencies:
 
-### Step 3: Go live
+    | Package | Purpose |
+    | --- | --- |
+    | `express` | HTTP server and routing |
+    | `mongoose` | MongoDB object modeling |
+    | `jsonwebtoken` | JWT generation and verification |
+    | `bcrypt` | Password hashing |
+    | `cloudinary` | Cloud image storage |
+    | `multer` + `multer-storage-cloudinary` | Multipart file upload handling |
+    | `dotenv` | Environment variable loading |
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    <Note>
+      `nodemon` is installed as a dev dependency and is only used in development mode (`npm run dev`). It is not required in production.
+    </Note>
+  </Step>
 
-## Next steps
+  <Step title="Configure environment variables">
+    Create a `.env` file in the root of the project. The server will not start without these variables.
 
-Now that you have your docs running, explore these key features:
+    ```bash
+    touch .env
+    ```
 
-<CardGroup cols={2}>
+    Populate it with the following keys:
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    ```bash .env
+    PORT=3000
+    DB_URL=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<dbname>?retryWrites=true&w=majority
+    JWT_SECRET=your_strong_random_secret_here
+    CLOUDINARY_CLOUD_NAME=your_cloud_name
+    CLOUDINARY_API_KEY=your_api_key
+    CLOUDINARY_API_SECRET=your_api_secret
+    ```
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    | Variable | Where to find it |
+    | --- | --- |
+    | `PORT` | Any available port; `3000` is the default |
+    | `DB_URL` | MongoDB Atlas → Database → Connect → Drivers |
+    | `JWT_SECRET` | A random string you choose; keep it secret |
+    | `CLOUDINARY_CLOUD_NAME` | Cloudinary Dashboard → Settings → API Keys |
+    | `CLOUDINARY_API_KEY` | Cloudinary Dashboard → Settings → API Keys |
+    | `CLOUDINARY_API_SECRET` | Cloudinary Dashboard → Settings → API Keys |
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    <Warning>
+      Never commit your `.env` file to version control. Add it to `.gitignore` to prevent accidentally exposing credentials.
+    </Warning>
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    <Tip>
+      Use a tool like `openssl rand -hex 32` to generate a strong, random value for `JWT_SECRET`.
+    </Tip>
+  </Step>
 
-</CardGroup>
+  <Step title="Start the server">
+    <CodeGroup>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+    ```bash Development
+    npm run dev
+    ```
+
+    ```bash Production
+    npm start
+    ```
+
+    </CodeGroup>
+
+    On a successful start you will see two confirmation messages in the terminal:
+
+    ```
+    Conectado Con exito a Claudinary ✅
+    Conectado con la BBDD✅
+    http://localhost:3000
+    ```
+
+    <Note>
+      Development mode uses `nodemon`, which automatically restarts the server whenever you save a source file. Use `npm start` for a stable production process.
+    </Note>
+  </Step>
+
+  <Step title="Seed the songs collection (optional)">
+    Populate the database with an initial set of songs by running the seed script.
+
+    ```bash
+    npm run seed
+    ```
+
+    The script connects directly to the database, drops any existing songs, inserts the bundled seed data, and then disconnects. You should see:
+
+    ```
+    Conectado a la BBDD ✅
+    Borrado del contenido Anterior ejecutado Con Exito! ...
+    Nuevos Datos introducidos con exito! ...
+    Desconectado con exito!
+    ```
+
+    <Warning>
+      Running `npm run seed` **drops the existing songs collection** before inserting new data. Do not run this against a database that has songs you want to keep.
+    </Warning>
+  </Step>
+</Steps>
+
+## Make your first API call
+
+With the server running on `http://localhost:3000`, follow these two steps to register a user and receive a JWT token.
+
+### 1. Register a user
+
+The register endpoint accepts `multipart/form-data` to allow an optional profile image upload alongside the user fields.
+
+```bash
+curl -X POST http://localhost:3000/api/v1/users/register \
+  -F "name=Jane Doe" \
+  -F "email=jane@example.com" \
+  -F "password=supersecret123"
+```
+
+A successful response returns the created user object:
+
+```json
+{
+  "_id": "64f1a2b3c4d5e6f7a8b9c0d1",
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "role": "user"
+}
+```
+
+### 2. Log in and retrieve your JWT token
+
+```bash
+curl -X POST http://localhost:3000/api/v1/users/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "jane@example.com", "password": "supersecret123"}'
+```
+
+The response includes a JWT token:
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+Tokens are valid for **1 day** and are signed with your `JWT_SECRET`. Include this token in the `Authorization` header for all protected routes:
+
+```bash
+curl http://localhost:3000/api/v1/users/me \
+  -H "Authorization: Bearer <your_token_here>"
+```
+
+<Tip>
+  Store the token in a shell variable for convenience during local testing:
+
+  ```bash
+  TOKEN=$(curl -s -X POST http://localhost:3000/api/v1/users/login \
+    -H "Content-Type: application/json" \
+    -d '{"email": "jane@example.com", "password": "supersecret123"}' \
+    | grep -o '"token":"[^"]*' | cut -d'"' -f4)
+  ```
+</Tip>

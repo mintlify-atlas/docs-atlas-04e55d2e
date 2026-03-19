@@ -1,0 +1,127 @@
+---
+title: 'Update user'
+description: 'Update any field on a user account by ID. Admin role required.'
+---
+
+<Warning>
+This endpoint is restricted to admin accounts only. An admin cannot modify their own account via this route.
+</Warning>
+
+## Endpoint
+
+```
+PUT /api/v1/users/:id
+```
+
+## Authentication
+
+This endpoint requires a valid JWT bearer token with the `admin` role.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token with admin role. Format: `Bearer <token>`
+</ParamField>
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the user to update.
+</ParamField>
+
+## Request body
+
+Provide any combination of User fields to update. All fields are optional; only the fields you include will be changed.
+
+<ParamField body="name" type="string">
+  Updated display name.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Updated email address. Must be unique across all users.
+</ParamField>
+
+<ParamField body="password" type="string">
+  Updated password.
+</ParamField>
+
+<ParamField body="role" type="string">
+  Updated role. One of `user` or `admin`.
+</ParamField>
+
+<ParamField body="profileImgUrl" type="string">
+  Updated profile image URL.
+</ParamField>
+
+<ParamField body="favorites" type="string[]">
+  Updated array of Song ObjectIds representing the user's favorites.
+</ParamField>
+
+## Response
+
+Returns `200 OK` with the updated user object (`new: true` — the document returned reflects the changes).
+
+<ResponseField name="_id" type="string">
+  MongoDB ObjectId of the user.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Display name of the user.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the user.
+</ResponseField>
+
+<ResponseField name="profileImgUrl" type="string">
+  URL to the user's profile image.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  Role of the user: `user` or `admin`.
+</ResponseField>
+
+<ResponseField name="favorites" type="string[]">
+  Array of Song ObjectIds saved as favorites.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the user was created.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp when the user was last updated.
+</ResponseField>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `400`  | Admin attempted to modify their own account. |
+| `401`  | No token provided. |
+| `403`  | Token is valid but the role is not `admin`. |
+| `404`  | No user found with the given `id`. |
+
+## Example
+
+```bash
+curl --request PUT \
+  --url https://your-api.com/api/v1/users/64a1f2c3e4b0a1b2c3d4e5f6 \
+  --header 'Authorization: Bearer <your_admin_token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Jane Smith",
+    "role": "admin"
+  }'
+```
+
+```json
+{
+  "_id": "64a1f2c3e4b0a1b2c3d4e5f6",
+  "name": "Jane Smith",
+  "email": "jane@example.com",
+  "profileImgUrl": "https://res.cloudinary.com/example/image/upload/profile.jpg",
+  "role": "admin",
+  "favorites": [],
+  "createdAt": "2024-06-01T08:00:00.000Z",
+  "updatedAt": "2024-06-20T09:15:00.000Z"
+}
+```

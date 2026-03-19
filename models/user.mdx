@@ -1,0 +1,121 @@
+---
+title: "User"
+description: "The User model represents a registered account in the Backend API Songs system. It stores credentials, profile information, song favorites, and access role."
+---
+
+## Schema Definition
+
+```javascript
+const userSchema = new mongoose.Schema(
+  {
+    name:         { type: String, trim: true, require: true },
+    password:     { type: String, trim: true, require: true, minlength: [8, "La contraseña tiene que tener al menos 8 caracteres"] },
+    email:        { type: String, trim: true, require: true, unique: true },
+    profileImgUrl:{ type: String, trim: true, default: "https://res.cloudinary.com/dj5ud5w1i/image/upload/v1763762215/Profile_Default_zzzzbe.jpg" },
+    profileImgId: { type: String, trim: true, require: false },
+    favorites:    [{ type: mongoose.Types.ObjectId, ref: "Song" }],
+    role:         { type: String, enum: ["admin", "user"], default: "user" },
+  },
+  { timestamps: true }
+);
+```
+
+## Fields
+
+<ResponseField name="_id" type="ObjectId">
+  MongoDB auto-generated unique identifier for the user document.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  The user's display name. Leading and trailing whitespace is trimmed automatically.
+</ResponseField>
+
+<ResponseField name="password" type="string" required>
+  The user's password. Must be at least **8 characters** long. Leading and trailing whitespace is trimmed before validation.
+
+  <Note>
+    Passwords are **never stored in plain text**. A `pre("save")` Mongoose hook hashes the value with `bcrypt` (salt rounds: 10) before the document is written to the database. The raw password submitted at registration is never persisted.
+  </Note>
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  The user's email address. Must be **unique** across all User documents. Leading and trailing whitespace is trimmed automatically.
+</ResponseField>
+
+<ResponseField name="profileImgUrl" type="string">
+  The URL of the user's profile image, hosted on Cloudinary.
+
+  **Default:** `https://res.cloudinary.com/dj5ud5w1i/image/upload/v1763762215/Profile_Default_zzzzbe.jpg`
+
+  When a profile image is uploaded during registration or update, this field is replaced with the uploaded file's Cloudinary path.
+</ResponseField>
+
+<ResponseField name="profileImgId" type="string">
+  The Cloudinary public ID of the uploaded profile image. Used internally to delete the image from Cloudinary when the user's account is removed. Optional — only present when a custom profile image has been uploaded.
+</ResponseField>
+
+<ResponseField name="favorites" type="ObjectId[]">
+  An array of references to [Song](/models/song) documents that the user has added to their favorites. Each entry is a MongoDB `ObjectId` referencing the `Song` collection. The array is populated via `$addToSet` to prevent duplicate entries.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  The access role assigned to the user. Controls which API endpoints the user can call.
+
+  **Allowed values:** `"admin"` | `"user"`
+
+  **Default:** `"user"`
+
+  <Warning>
+    The `role` field **cannot be set through the registration endpoint**. The controller explicitly strips any `role` value from the request body before creating the user. The first administrator account must be assigned the `"admin"` role **manually** by editing the document directly in MongoDB Atlas.
+  </Warning>
+</ResponseField>
+
+<ResponseField name="createdAt" type="Date">
+  Timestamp of when the user document was first created. Automatically managed by Mongoose via `timestamps: true`.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="Date">
+  Timestamp of the most recent update to the user document. Automatically managed by Mongoose via `timestamps: true`.
+</ResponseField>
+
+## Pre-Save Hook: Password Hashing
+
+The schema registers a `pre("save")` middleware that intercepts every save operation and replaces the plain-text password with a bcrypt hash:
+
+```javascript
+userSchema.pre("save", function (next) {
+  this.password = bcrypt.hashSync(this.password, 10);
+  next();
+});
+```
+
+| Detail | Value |
+|--------|-------|
+| Library | `bcrypt` |
+| Algorithm | bcrypt |
+| Salt rounds | `10` |
+| Triggered on | Every `document.save()` call |
+
+<Note>
+  Because this hook fires on **every** `save()`, avoid calling `save()` on an already-persisted document unless you intend to re-hash the password. Use `findByIdAndUpdate` for partial updates that do not touch the password field.
+</Note>
+
+## Example Document
+
+```json
+{
+  "_id": "665f1a2b3c4d5e6f7a8b9c0d",
+  "name": "Jane Doe",
+  "password": "$2b$10$Wv8QkL3mNpRtYuIoAsZxCeD1FgHjKlMnOpQrStUvWxYzAbCdEfGh",
+  "email": "jane.doe@example.com",
+  "profileImgUrl": "https://res.cloudinary.com/dj5ud5w1i/image/upload/v1763762215/Profile_Default_zzzzbe.jpg",
+  "profileImgId": null,
+  "favorites": [
+    "665f2b3c4d5e6f7a8b9c0d1e",
+    "665f3c4d5e6f7a8b9c0d1e2f"
+  ],
+  "role": "user",
+  "createdAt": "2025-06-04T14:32:11.000Z",
+  "updatedAt": "2025-06-04T14:32:11.000Z"
+}
+```

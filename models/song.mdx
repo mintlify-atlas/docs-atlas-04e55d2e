@@ -1,0 +1,111 @@
+---
+title: "Song"
+description: "The Song model represents a music track in the Backend API Songs system. It stores the track's metadata including name, artist, genre, release date, and duration."
+---
+
+## Schema Definition
+
+```javascript
+const songSchema = new mongoose.Schema(
+  {
+    name:        { type: String, require: true, trim: true },
+    artist:      { type: String, require: true, trim: true },
+    genre:       { type: String, enum: [ /* 28 values — see Valid Genre Values */ ], required: true, trim: true },
+    releaseDate: { type: Number, require: false },
+    duration:    { type: Number, require: false },
+  },
+  { timestamps: true }
+);
+```
+
+## Fields
+
+<ResponseField name="_id" type="ObjectId">
+  MongoDB auto-generated unique identifier for the song document.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  The title of the song. Leading and trailing whitespace is trimmed automatically.
+</ResponseField>
+
+<ResponseField name="artist" type="string" required>
+  The name of the artist or band who performs the song. Leading and trailing whitespace is trimmed automatically.
+</ResponseField>
+
+<ResponseField name="genre" type="string" required>
+  The musical genre of the song. Must be one of the accepted values defined in the enum (see [Valid Genre Values](#valid-genre-values) below). Leading and trailing whitespace is trimmed automatically.
+
+  <Tip>
+    Mongoose will **reject** any `genre` value not present in the enum list with a validation error. Always use the exact string casing shown in the table below — for example, `"Hip-Hop"` not `"hip-hop"`, and `"R&B"` not `"r&b"`.
+  </Tip>
+</ResponseField>
+
+<ResponseField name="releaseDate" type="number">
+  The year the song was released, stored as a numeric value (e.g., `1994`). Optional field — may be omitted.
+</ResponseField>
+
+<ResponseField name="duration" type="number">
+  The duration of the song stored as a numeric value. Optional field — may be omitted.
+</ResponseField>
+
+<ResponseField name="createdAt" type="Date">
+  Timestamp of when the song document was first created. Automatically managed by Mongoose via `timestamps: true`.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="Date">
+  Timestamp of the most recent update to the song document. Automatically managed by Mongoose via `timestamps: true`.
+</ResponseField>
+
+## Valid Genre Values
+
+The `genre` field accepts exactly **28** values as defined in `song.model.js`. Any other string will fail Mongoose validation.
+
+| # | Genre |
+|---|-------|
+| 1 | `Pop` |
+| 2 | `Rock` |
+| 3 | `Hip-Hop` |
+| 4 | `Rap` |
+| 5 | `R&B` |
+| 6 | `Soul` |
+| 7 | `Reggaeton` |
+| 8 | `Trap` |
+| 9 | `Electrónica` |
+| 10 | `House` |
+| 11 | `Techno` |
+| 12 | `Jazz` |
+| 13 | `Blues` |
+| 14 | `Country` |
+| 15 | `Funk` |
+| 16 | `Disco` |
+| 17 | `Clásica` |
+| 18 | `Metal` |
+| 19 | `Punk` |
+| 20 | `Indie` |
+| 21 | `K-Pop` |
+| 22 | `Latin` |
+| 23 | `Folk` |
+| 24 | `Reggae` |
+| 25 | `Ska` |
+| 26 | `Gospel` |
+| 27 | `Ambient` |
+| 28 | `Lo-Fi` |
+
+<Tip>
+  The complete enum list is the source of truth in `song.model.js`. Always reference that file if you need to verify genre values programmatically.
+</Tip>
+
+## Example Document
+
+```json
+{
+  "_id": "665f2b3c4d5e6f7a8b9c0d1e",
+  "name": "Bohemian Rhapsody",
+  "artist": "Queen",
+  "genre": "Rock",
+  "releaseDate": 1975,
+  "duration": 354,
+  "createdAt": "2025-06-04T10:00:00.000Z",
+  "updatedAt": "2025-06-04T10:00:00.000Z"
+}
+```

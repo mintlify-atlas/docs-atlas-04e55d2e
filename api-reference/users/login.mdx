@@ -1,0 +1,74 @@
+---
+title: 'Login'
+description: 'Authenticate with email and password to receive a JWT token for use in protected requests.'
+---
+
+## POST `/api/v1/users/login`
+
+Validates the provided credentials and returns a signed JWT token. The token encodes the user's `_id` and `email` and must be included in the `Authorization` header of all protected requests.
+
+<Note>
+  Both "email not found" and "wrong password" return the same generic error message. This is intentional to prevent user enumeration.
+</Note>
+
+## Request
+
+**Content-Type:** `application/json`
+
+<ParamField body="email" type="string" required>
+  The email address associated with the account.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The account password.
+</ParamField>
+
+## Response
+
+**200 OK** — Returns a JWT token string.
+
+```json
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+The response body is a plain JSON string (not an object).
+
+## Using the token
+
+Include the token in the `Authorization` header of subsequent requests:
+
+```bash
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+## Error cases
+
+| Status | Cause |
+|--------|-------|
+| `400` | Email not found or password does not match. Returns generic `"Usuario o contraseña incorrecta"` to prevent enumeration. |
+
+## Example
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/api/v1/users/login \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "jane@example.com",
+    "password": "securepass123"
+  }'
+```
+
+**Successful response:**
+
+```json
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY0ZjFhMmIzYzRkNWU2ZjdhOGI5YzBkMSIsImVtYWlsIjoiamFuZUBleGFtcGxlLmNvbSIsImlhdCI6MTY5NTU2MDAwMH0.abc123"
+```
+
+**Using the token in a follow-up request:**
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/api/v1/users/ \
+  --header 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+```

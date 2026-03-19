@@ -1,0 +1,186 @@
+---
+title: Roles & Permissions
+description: Learn how role-based access control works in the Backend API Songs, including the two available roles, how they are assigned, and which endpoints each role can access.
+---
+
+The API implements a simple two-role access control system enforced by the `isAuth` middleware. Every protected route declares which roles are permitted, and any mismatch returns a `403` response before the controller is reached.
+
+---
+
+## The Two Roles
+
+<CardGroup cols={2}>
+  <Card title="user" icon="user">
+    The default role assigned to every new account. Can manage their own profile, add favorites, and delete their own account.
+  </Card>
+  <Card title="admin" icon="shield">
+    An elevated role with full access. Can list all users, update any user, and delete any account. Must be assigned manually.
+  </Card>
+</CardGroup>
+
+The role is defined in the User schema with an enum constraint and a default of `"user"`:
+
+```javascript
+// src/api/models/user.model.js
+role: {
+    type: String,
+    enum: ["admin", "user"],
+    default: "user"
+}
+```
+
+---
+
+## Assigning the Admin Role
+
+The `role` field is **stripped from the request body** during registration, so it is impossible to self-assign the admin role via the API:
+
+```javascript
+// src/api/controllers/user.controller.js
+const registerUser = async (req, res) => {
+    if (req.body.role) delete req.body.role; // Role is always ignored at registration
+    // ...
+};
+```
+
+<Note>
+  To promote a user to `admin`, update their document directly in **MongoDB Atlas**. Open the collection, find the user document, and change the `role` field from `"user"` to `"admin"`.
+</Note>
+
+<Warning>
+  Admins cannot delete their own account through `DELETE /api/v1/users/delete`. The controller checks `req.user.role === "admin"` and returns a `400` error — this prevents accidentally losing all admin access.
+</Warning>
+
+---
+
+## How `isAuth` Enforces Roles
+
+`isAuth` is a higher-order function that accepts an array of permitted roles. After verifying the JWT and fetching the user from the database, it checks whether the user's role is in the allowed list:
+
+```javascript
+// src/middlewares/auth.middleware.js
+const isAuth = (allowedRoles = []) => {
+    return async (req, res, next) => {
+        try {
+            const token = req.headers.authorization?.replace("Bearer ", "");
+
+            if (!token) {
+                return res.status(401).json("No autorizado: token no proporcionado");
+            }
+
+            const decoded = verifyToken(token);
+            const user = await User.findById(decoded.id);
+
+            if (!user) {
+                return res.status(401).json("Token inválido o usuario no encontrado");
+            }
+
+            req.user = user;
+
+            // Role check — only runs if allowedRoles is non-empty
+            if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+                return res.status(403).json("Acceso denegado: permisos insuficientes");
+            }
+
+            next();
+        } catch (error) {
+            return res.status(401).json("Token inválido o sesión expirada");
+        }
+    };
+};
+```
+
+### Usage on routes
+
+```javascript
+// Both roles allowed
+userRouter.get("/",           isAuth(["admin", "user"]), getUser);
+userRouter.put("/",           isAuth(["user", "admin"]), addFavorites);
+userRouter.delete("/delete",  isAuth(["user", "admin"]), deleteUser);
+
+// Admin only
+userRouter.get("/userAdmin",        isAuth(["admin"]), getUsers);
+userRouter.delete("/deleteAdmin/:id", isAuth(["admin"]), deleteUserAdmin);
+userRouter.put("/:id",              isAuth(["admin"]), updateUserAdm);
+```
+
+---
+
+## Route Permissions Reference
+
+### User Routes (`/api/v1/users`)
+
+| Method | Path | Allowed Roles | Description |
+|--------|------|---------------|-------------|
+| `POST` | `/register` | Public | Register a new account |
+| `POST` | `/login` | Public | Log in and receive a JWT |
+| `GET` | `/` | `user`, `admin` | Get own profile (with populated favorites) |
+| `PUT` | `/` | `user`, `admin` | Add songs to favorites |
+| `DELETE` | `/delete` | `user`, `admin` | Delete own account (blocked for admin role) |
+| `GET` | `/userAdmin` | `admin` | List all users |
+| `DELETE` | `/deleteAdmin/:id` | `admin` | Delete any user by ID |
+| `PUT` | `/:id` | `admin` | Update any user by ID |
+
+### Song Routes (`/api/v1/songs`)
+
+| Method | Path | Allowed Roles | Description |
+|--------|------|---------------|-------------|
+| `GET` | `/` | Public | Get all songs |
+| `POST` | `/` | Public | Create a new song |
+| `DELETE` | `/:id` | Public | Delete a song by ID |
+| `PUT` | `/:id` | Public | Update a song by ID |
+
+<Note>
+  Song routes currently have no authentication middleware applied. All four endpoints are publicly accessible without a token.
+</Note>
+
+---
+
+## Unauthorized Access Responses
+
+When a request is rejected by `isAuth`, the response depends on the specific failure:
+
+```json
+// 401 — No token provided
+"No autorizado: token no proporcionado"
+
+// 401 — Token is expired or tampered with
+"Token inválido o sesión expirada"
+
+// 401 — Token is valid but user no longer exists in DB
+"Token inválido o usuario no encontrado"
+
+// 403 — Token is valid but role is not in the allowed list
+"Acceso denegado: permisos insuficientes"
+```
+
+<Warning>
+  A `403 Forbidden` response means the authenticated user's role is not permitted for that endpoint. A `401 Unauthorized` response always means something is wrong with the token itself — it is missing, expired, or invalid. These are distinct failure modes and should be handled differently on the client.
+</Warning>
+
+---
+
+## Admin Self-Protection Rules
+
+Several controller-level checks protect admin accounts from accidental self-modification:
+
+```javascript
+// deleteUser — admin cannot delete their own account via this route
+if (req.user.role === "admin") {
+    return res.status(400).json("No Puedes Borrar tu perfil de Adim");
+}
+
+// deleteUserAdmin — admin cannot delete themselves via the admin route either
+if (id === requestId) {
+    return res.status(400).json("No Puedes Borrarte a ti mismo Admin!! Are you Crazy?!");
+}
+
+// updateUserAdm — admin cannot update their own record via the admin route
+if (req.params === req.user.id) {
+    return res.status(400).json("No puedes modificar tus propios datos de ADMI desde aqui...");
+}
+```
+
+<Tip>
+  These guards exist to ensure there is always at least one functional admin account in the system. To update admin credentials, use a second admin account to make the change.
+</Tip>

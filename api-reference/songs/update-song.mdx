@@ -1,0 +1,114 @@
+---
+title: 'Update song'
+description: 'Update one or more fields on an existing song by ID. No authentication required.'
+---
+
+## Endpoint
+
+```
+PUT /api/v1/songs/:id
+```
+
+## Authentication
+
+None required.
+
+## Path parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the song to update.
+</ParamField>
+
+## Request body
+
+**Content-Type:** `application/json`
+
+Provide any combination of Song fields to update. Only the fields you include will be changed. The endpoint first confirms the song exists before applying changes (`findByIdAndUpdate` with `new: true, runValidators: true`).
+
+<ParamField body="name" type="string">
+  Updated title of the song.
+</ParamField>
+
+<ParamField body="artist" type="string">
+  Updated artist or band name.
+</ParamField>
+
+<ParamField body="genre" type="string">
+  Updated genre. Must be one of the valid enum values — see [Create song](/api-reference/songs/create-song) for the full list.
+</ParamField>
+
+<ParamField body="releaseDate" type="number">
+  Updated release year.
+</ParamField>
+
+<ParamField body="duration" type="number">
+  Updated duration.
+</ParamField>
+
+## Response
+
+Returns `200 OK` with the updated Song object.
+
+<ResponseField name="_id" type="string">
+  MongoDB ObjectId of the song.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Title of the song.
+</ResponseField>
+
+<ResponseField name="artist" type="string">
+  Artist or band name.
+</ResponseField>
+
+<ResponseField name="genre" type="string">
+  Genre of the song.
+</ResponseField>
+
+<ResponseField name="releaseDate" type="number">
+  Release year of the song.
+</ResponseField>
+
+<ResponseField name="duration" type="number">
+  Duration of the song.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the record was created.
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp when the record was last updated.
+</ResponseField>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `404`  | No song found with the given `id`. |
+| `500`  | Database or validation error while updating. |
+
+## Example
+
+```bash
+curl --request PUT \
+  --url https://your-api.com/api/v1/songs/64b2a3d4e5f6a7b8c9d0e1f2 \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Bohemian Rhapsody (Remastered)",
+    "duration": 358
+  }'
+```
+
+```json
+{
+  "_id": "64b2a3d4e5f6a7b8c9d0e1f2",
+  "name": "Bohemian Rhapsody (Remastered)",
+  "artist": "Queen",
+  "genre": "Rock",
+  "releaseDate": 1975,
+  "duration": 358,
+  "createdAt": "2024-01-10T12:00:00.000Z",
+  "updatedAt": "2024-06-20T14:45:00.000Z"
+}
+```

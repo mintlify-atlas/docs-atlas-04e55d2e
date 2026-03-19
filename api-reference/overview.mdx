@@ -1,0 +1,89 @@
+---
+title: 'API reference overview'
+description: 'Overview of the Backend API Songs REST API, including base URL, authentication, response codes, and a quick reference of all available endpoints.'
+---
+
+The Backend API Songs REST API is organized around two resource groups: **users** and **songs**. All endpoints are served under the base path `/api/v1`.
+
+## Base URL
+
+```
+/api/v1
+```
+
+All paths in this reference are relative to this base URL.
+
+## Resource groups
+
+<CardGroup cols={2}>
+  <Card title="Users" icon="user" href="/api-reference/users/register">
+    Registration, authentication, profile management, and favorites for user accounts.
+  </Card>
+  <Card title="Songs" icon="music" href="/api-reference/songs">
+    Browse, create, update, and delete song records.
+  </Card>
+</CardGroup>
+
+## Authentication
+
+Protected endpoints require a Bearer JWT token passed in the `Authorization` header.
+
+```
+Authorization: Bearer <token>
+```
+
+Obtain a token by calling `POST /api/v1/users/login`. The token encodes the user's ID and email. The middleware resolves the token to a full user record and checks the user's role against the list of roles allowed by each route.
+
+Two roles exist:
+
+| Role | Description |
+|------|-------------|
+| `user` | Standard account. Created by default on registration. |
+| `admin` | Elevated privileges. Must be assigned directly in the database. |
+
+## Common response codes
+
+| Code | Meaning |
+|------|---------|
+| `200` | Request succeeded. |
+| `201` | Resource created successfully. |
+| `400` | Bad request — validation error, duplicate resource, or wrong credentials. |
+| `401` | Unauthorized — missing, invalid, or expired token. |
+| `403` | Forbidden — token is valid but the user's role is not permitted. |
+| `404` | Not found — route or resource does not exist. |
+| `500` | Internal server error — unexpected failure. |
+
+## Error response format
+
+Errors are returned as JSON. The body is either a plain string or an object with an `error` key, depending on the endpoint:
+
+```json
+"Wrong credentials"
+```
+
+```json
+{ "error": "Route not found!!" }
+```
+
+The global error handler returns `error.message` (a string) when an unhandled exception propagates via `next(error)`.
+
+## Rate limiting
+
+No rate limiting is configured on this API.
+
+## Endpoint quick reference
+
+| Method | Path | Auth required |
+|--------|------|---------------|
+| `POST` | `/api/v1/users/register` | No |
+| `POST` | `/api/v1/users/login` | No |
+| `GET` | `/api/v1/users/` | Yes — user, admin |
+| `PUT` | `/api/v1/users/` | Yes — user, admin |
+| `DELETE` | `/api/v1/users/delete` | Yes — user, admin |
+| `GET` | `/api/v1/users/userAdmin` | Yes — admin only |
+| `PUT` | `/api/v1/users/:id` | Yes — admin only |
+| `DELETE` | `/api/v1/users/deleteAdmin/:id` | Yes — admin only |
+| `GET` | `/api/v1/songs` | No |
+| `POST` | `/api/v1/songs` | Yes — admin only |
+| `PUT` | `/api/v1/songs/:id` | Yes — admin only |
+| `DELETE` | `/api/v1/songs/:id` | Yes — admin only |
