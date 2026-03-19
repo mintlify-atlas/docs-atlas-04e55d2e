@@ -44,7 +44,7 @@ Backend API Songs is a production-ready REST API that provides a complete system
     Add songs to a personal favorites list; duplicates are automatically prevented with MongoDB's `$addToSet`.
   </Card>
   <Card title="Password security" icon="key">
-    All passwords are hashed with `bcrypt` before storage and never returned in API responses.
+    All passwords are hashed with `bcrypt` before storage. The bcrypt hash is included in responses but the raw password is never stored or transmitted.
   </Card>
   <Card title="Seed script" icon="seedling">
     Bootstrap the database with an initial song catalog using the built-in seed utility.

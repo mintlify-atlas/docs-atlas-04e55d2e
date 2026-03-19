@@ -4,7 +4,7 @@ description: 'Update any field on a user account by ID. Admin role required.'
 ---
 
 <Warning>
-This endpoint is restricted to admin accounts only. An admin cannot modify their own account via this route.
+This endpoint is restricted to admin accounts only. The source includes a guard intended to prevent admins from modifying their own account, but the current implementation compares `req.params` (an object) to `req.user.id` (a string), which always evaluates to false. The self-modification protection does not currently work as intended.
 </Warning>
 
 ## Endpoint
@@ -95,7 +95,7 @@ Returns `200 OK` with the updated user object (`new: true` — the document retu
 
 | Status | Description |
 |--------|-------------|
-| `400`  | Admin attempted to modify their own account. |
+| `400`  | Admin attempted to modify their own account (note: the self-check in the current source has a bug and may not fire). |
 | `401`  | No token provided. |
 | `403`  | Token is valid but the role is not `admin`. |
 | `404`  | No user found with the given `id`. |

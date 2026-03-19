@@ -19,7 +19,7 @@ All paths in this reference are relative to this base URL.
   <Card title="Users" icon="user" href="/api-reference/users/register">
     Registration, authentication, profile management, and favorites for user accounts.
   </Card>
-  <Card title="Songs" icon="music" href="/api-reference/songs">
+  <Card title="Songs" icon="music" href="/api-reference/songs/get-songs">
     Browse, create, update, and delete song records.
   </Card>
 </CardGroup>
@@ -84,6 +84,6 @@ No rate limiting is configured on this API.
 | `PUT` | `/api/v1/users/:id` | Yes — admin only |
 | `DELETE` | `/api/v1/users/deleteAdmin/:id` | Yes — admin only |
 | `GET` | `/api/v1/songs` | No |
-| `POST` | `/api/v1/songs` | Yes — admin only |
-| `PUT` | `/api/v1/songs/:id` | Yes — admin only |
-| `DELETE` | `/api/v1/songs/:id` | Yes — admin only |
+| `POST` | `/api/v1/songs` | No |
+| `PUT` | `/api/v1/songs/:id` | No |
+| `DELETE` | `/api/v1/songs/:id` | No |

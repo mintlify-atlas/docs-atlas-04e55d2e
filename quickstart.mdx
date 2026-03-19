@@ -126,6 +126,10 @@ Before you begin, make sure you have the following:
     <Warning>
       Running `npm run seed` **drops the existing songs collection** before inserting new data. Do not run this against a database that has songs you want to keep.
     </Warning>
+
+    <Note>
+      The seed script (`src/utils/seed/songs.seed.js`) connects using its own hardcoded MongoDB URI rather than the `DB_URL` environment variable. To seed a different database, update the `DB_URI` constant inside that file directly.
+    </Note>
   </Step>
 </Steps>
 
@@ -163,28 +167,26 @@ curl -X POST http://localhost:3000/api/v1/users/login \
   -d '{"email": "jane@example.com", "password": "supersecret123"}'
 ```
 
-The response includes a JWT token:
+The response is a plain JWT string (not a JSON object):
 
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
+```
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 ```
 
 Tokens are valid for **1 day** and are signed with your `JWT_SECRET`. Include this token in the `Authorization` header for all protected routes:
 
 ```bash
-curl http://localhost:3000/api/v1/users/me \
+curl http://localhost:3000/api/v1/users/ \
   -H "Authorization: Bearer <your_token_here>"
 ```
 
 <Tip>
-  Store the token in a shell variable for convenience during local testing:
+  Store the token in a shell variable for convenience during local testing. The response is a raw quoted JSON string, so strip the surrounding quotes:
 
   ```bash
   TOKEN=$(curl -s -X POST http://localhost:3000/api/v1/users/login \
     -H "Content-Type: application/json" \
     -d '{"email": "jane@example.com", "password": "supersecret123"}' \
-    | grep -o '"token":"[^"]*' | cut -d'"' -f4)
+    | tr -d '"')
   ```
 </Tip>

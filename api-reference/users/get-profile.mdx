@@ -49,8 +49,8 @@ No request body. Authentication is required.
     <ResponseField name="_id" type="string">
       MongoDB ObjectId of the song.
     </ResponseField>
-    <ResponseField name="title" type="string">
-      Title of the song.
+    <ResponseField name="name" type="string">
+      Name/title of the song.
     </ResponseField>
     <ResponseField name="artist" type="string">
       Artist name.
@@ -97,8 +97,9 @@ curl --request GET \
   "favorites": [
     {
       "_id": "64f1a2b3c4d5e6f7a8b9c0e2",
-      "title": "Bohemian Rhapsody",
-      "artist": "Queen"
+      "name": "Bohemian Rhapsody",
+      "artist": "Queen",
+      "genre": "Rock"
     }
   ],
   "role": "user",
