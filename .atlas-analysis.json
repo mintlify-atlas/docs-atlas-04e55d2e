@@ -1,0 +1,99 @@
+{
+  "projectType": "api-service",
+  "projectName": "Backend API Songs",
+  "projectDescription": "A RESTful API built with Node.js, Express, and MongoDB for managing songs and users, featuring JWT authentication, role-based access control, Cloudinary image uploads, and a favorites system.",
+  "theme": "sequoia",
+  "primaryColor": "#6D28D9",
+  "lightColor": "#8B5CF6",
+  "darkColor": "#4C1D95",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/authentication",
+              "guides/image-uploads",
+              "guides/favorites",
+              "guides/roles-permissions"
+            ]
+          },
+          {
+            "group": "Data Models",
+            "pages": [
+              "models/user",
+              "models/song"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["api-reference/overview"]
+          },
+          {
+            "group": "Users",
+            "pages": [
+              "api-reference/users/register",
+              "api-reference/users/login",
+              "api-reference/users/get-profile",
+              "api-reference/users/delete-account",
+              "api-reference/users/add-favorites"
+            ]
+          },
+          {
+            "group": "Users (Admin)",
+            "pages": [
+              "api-reference/admin/get-all-users",
+              "api-reference/admin/update-user",
+              "api-reference/admin/delete-user"
+            ]
+          },
+          {
+            "group": "Songs",
+            "pages": [
+              "api-reference/songs/get-songs",
+              "api-reference/songs/create-song",
+              "api-reference/songs/update-song",
+              "api-reference/songs/delete-song"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "JWT-based authentication and authorization",
+    "Role-based access control (user / admin)",
+    "Full CRUD for songs and users",
+    "Cloudinary + Multer image upload for user profiles",
+    "Favorites system with duplicate prevention using $addToSet",
+    "Password hashing with bcrypt",
+    "MongoDB/Mongoose with data validation",
+    "Seed script for initial song data",
+    "Modular, layered architecture (routes, controllers, models, middlewares)"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/users/register",
+    "POST /api/v1/users/login",
+    "GET /api/v1/users/",
+    "DELETE /api/v1/users/delete",
+    "PUT /api/v1/users/",
+    "GET /api/v1/users/userAdmin",
+    "PUT /api/v1/users/:id",
+    "DELETE /api/v1/users/deleteAdmin/:id",
+    "GET /api/v1/songs/",
+    "POST /api/v1/songs/",
+    "PUT /api/v1/songs/:id",
+    "DELETE /api/v1/songs/:id"
+  ]
+}
